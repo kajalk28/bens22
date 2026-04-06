@@ -1,249 +1,277 @@
-import { useState } from "react";
-
-const CATEGORIES = [
-  "Future Dr. Ben",
-  "Ye Olde History",
-  "AMC A-Listers",
-  "Piano Man\n& Friends",
-  "A Galaxy Far,\nFar Away"
-];
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ben's Birthday Jeopardy</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e); min-height: 100vh; color: #fff; }
+  .screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: rgba(255,255,255,0.07); backdrop-filter: blur(20px); border-radius: 24px; padding: 48px 40px; max-width: 500px; width: 100%; border: 1px solid rgba(255,255,255,0.1); }
+  .card-center { text-align: center; }
+  .emoji-big { font-size: 48px; margin-bottom: 8px; }
+  .emoji-huge { font-size: 64px; margin-bottom: 16px; }
+  .title-gold { color: #ffd700; font-size: 28px; font-weight: 800; letter-spacing: 1px; }
+  .subtitle { color: rgba(255,255,255,0.6); margin-top: 8px; font-size: 14px; }
+  .teams-header { display: flex; justify-content: space-between; align-items: center; margin: 32px 0 16px; }
+  .teams-label { color: #fff; font-weight: 600; font-size: 15px; }
+  .btn-add { background: rgba(255,255,255,0.1); color: #a5b4fc; border: 1px solid rgba(165,180,252,0.3); border-radius: 8px; padding: 6px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }
+  .team-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .team-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+  .team-input { flex: 1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 14px; color: #fff; font-size: 15px; outline: none; }
+  .btn-remove { background: rgba(239,68,68,0.15); color: #f87171; border: none; border-radius: 8px; padding: 8px 10px; cursor: pointer; font-size: 13px; font-weight: 700; }
+  .btn-start { width: 100%; padding: 14px 0; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; border-radius: 12px; font-size: 17px; font-weight: 700; cursor: pointer; letter-spacing: 0.5px; margin-top: 24px; }
+  .btn-start:hover, .btn-play-again:hover { opacity: 0.9; }
+  .btn-play-again { padding: 12px 32px; background: linear-gradient(135deg, #6366f1, #8b5cf6); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .board-wrap { min-height: 100vh; padding: 16px 12px; }
+  .board-title { text-align: center; margin-bottom: 16px; color: #ffd700; font-size: 22px; font-weight: 800; letter-spacing: 2px; }
+  .scoreboard { display: flex; justify-content: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+  .score-card { background: rgba(255,255,255,0.07); border-radius: 12px; padding: 8px 20px; text-align: center; min-width: 100px; }
+  .score-name { color: rgba(255,255,255,0.7); font-size: 12px; font-weight: 600; }
+  .score-val { color: #ffd700; font-size: 22px; font-weight: 800; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; max-width: 900px; margin: 0 auto; }
+  .cat-header { background: rgba(99,102,241,0.25); border-radius: 10px; padding: 12px 6px; text-align: center; min-height: 64px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(99,102,241,0.3); }
+  .cat-header span { color: #fff; font-size: 11px; font-weight: 700; line-height: 1.3; white-space: pre-line; }
+  .cell { border-radius: 10px; padding: 16px 6px; text-align: center; border: 1px solid rgba(99,102,241,0.3); cursor: pointer; transition: all 0.15s; min-height: 48px; background: linear-gradient(135deg, #1e1b4b, #312e81); }
+  .cell span { color: #ffd700; font-size: 20px; font-weight: 800; }
+  .cell.used { background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.05); cursor: default; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: flex; align-items: center; justify-content: center; z-index: 999; padding: 20px; }
+  .clue-card { background: linear-gradient(135deg, #0a0a3e, #1a1a5e); border-radius: 24px; padding: 40px 36px; max-width: 600px; width: 100%; text-align: center; border: 2px solid rgba(255,215,0,0.3); position: relative; }
+  .clue-close { position: absolute; top: 16px; right: 20px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); border: none; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 12px; }
+  .clue-cat { color: rgba(255,255,255,0.4); font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+  .clue-q { color: #fff; font-size: 22px; font-weight: 600; line-height: 1.5; margin: 20px 0 28px; }
+  .btn-reveal { padding: 12px 36px; background: linear-gradient(135deg, #f59e0b, #f97316); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  .answer-box { background: rgba(255,215,0,0.1); border-radius: 16px; padding: 16px 24px; margin-bottom: 24px; border: 1px solid rgba(255,215,0,0.2); }
+  .answer-text { color: #ffd700; font-size: 20px; font-weight: 700; }
+  .award-label { color: rgba(255,255,255,0.5); font-size: 13px; margin-bottom: 12px; }
+  .award-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn-team { padding: 10px 24px; color: #fff; border: none; border-radius: 10px; font-size: 14px; font-weight: 700; cursor: pointer; opacity: 0.9; }
+  .btn-noone { padding: 10px 24px; background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.6); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .winner-title { color: #ffd700; font-size: 32px; font-weight: 800; margin-bottom: 8px; }
+  .winner-score { color: rgba(255,255,255,0.6); font-size: 18px; margin-bottom: 24px; }
+  .rankings { display: flex; justify-content: center; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; }
+  .rank-card { background: rgba(255,255,255,0.06); border-radius: 12px; padding: 12px 20px; min-width: 100px; text-align: center; }
+  .rank-num { color: rgba(255,255,255,0.5); font-size: 12px; font-weight: 600; }
+  .rank-name { color: #fff; font-weight: 700; font-size: 15px; }
+  .rank-score { color: #ffd700; font-weight: 800; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const CATEGORIES = ["Future Dr. Ben","Ye Olde History","AMC A-Listers","Piano Man\n& Friends","A Galaxy Far,\nFar Away"];
 const POINTS = [200, 400, 600, 800, 1000];
-
 const CLUES = [
-  // Future Dr. Ben
   [
     { q: "This organ is the largest in the human body by weight and is responsible for filtering blood, producing bile, and detoxifying chemicals.", a: "What is the liver?" },
     { q: "These white blood cells are divided into two main types — B and T — and play a central role in adaptive immunity.", a: "What are lymphocytes?" },
     { q: "This is the term for the resting potential voltage of a typical neuron, measured at approximately -70 millivolts.", a: "What is the resting membrane potential?" },
     { q: "In DNA, adenine pairs with thymine, and cytosine pairs with this other nucleotide base.", a: "What is guanine?" },
-    { q: "This part of the brain, located at the back of the skull, is primarily responsible for coordinating balance and motor movements.", a: "What is the cerebellum?" },
+    { q: "This part of the brain, located at the back of the skull, is primarily responsible for coordinating balance and motor movements.", a: "What is the cerebellum?" }
   ],
-  // Ye Olde History
   [
     { q: "This Byzantine emperor, ruling from 527–565, reconquered much of the Western Roman Empire and codified Roman law.", a: "Who is Justinian I?" },
     { q: "In 1346, English longbowmen devastated French knights at this battle, one of the earliest major engagements of the Hundred Years' War.", a: "What is the Battle of Crécy?" },
     { q: "This monastic order, founded in 1098 in Burgundy, became famous for its austere lifestyle and was later led by Bernard of Clairvaux.", a: "What is the Cistercian Order?" },
     { q: "This 1054 event permanently split Christianity into the Roman Catholic and Eastern Orthodox churches.", a: "What is the Great Schism (East-West Schism)?" },
-    { q: "This Anglo-Saxon epic poem, set in Scandinavia, tells of a hero who slays Grendel and later a dragon.", a: "What is Beowulf?" },
+    { q: "This Anglo-Saxon epic poem, set in Scandinavia, tells of a hero who slays Grendel and later a dragon.", a: "What is Beowulf?" }
   ],
-  // AMC A-Listers
   [
     { q: "Dev Patel directed and starred in this 2024 action-revenge film where he infiltrates an underground fight club to take down a corrupt police chief in Mumbai.", a: "What is Monkey Man?" },
     { q: "In this 2024 Robert Eggers remake, Bill Skarsgård plays an ancient vampire who becomes psychically obsessed with a young woman named Ellen in 1830s Germany.", a: "What is Nosferatu?" },
     { q: "Kirsten Dunst plays a hardened war journalist racing across a dystopian America to reach Washington D.C. before the capital falls in this 2024 Alex Garland film.", a: "What is Civil War?" },
     { q: "Emma Stone won the Oscar for Best Actress for this 2024 Yorgos Lanthimos film in which a woman is reanimated with an infant's brain by a mad scientist played by Willem Dafoe.", a: "What is Poor Things?" },
-    { q: "Brendan Fraser plays a struggling American actor in Tokyo who takes a job posing as a stand-in family member for strangers in this 2025 Searchlight film.", a: "What is Rental Family?" },
+    { q: "Brendan Fraser plays a struggling American actor in Tokyo who takes a job posing as a stand-in family member for strangers in this 2025 Searchlight film.", a: "What is Rental Family?" }
   ],
-  // Piano Man & Friends
   [
     { q: "Billy Joel wrote 'Goodnight Saigon' about veterans of this conflict, featuring the sound of helicopters at the start.", a: "What is the Vietnam War?" },
     { q: "Elton John's 'Bennie and the Jets' appears on this 1973 double album that also includes 'Funeral for a Friend.'", a: "What is Goodbye Yellow Brick Road?" },
     { q: "Finish the Sabrina Carpenter lyric from 'Manchild': 'You said your phone was broken, just forgot to charge it...'", a: "What is 'Whole outfit you're wearing, God I hope it's ironic'?" },
     { q: "The Eagles' Don Henley co-wrote this 1989 solo hit about the end of an era, referencing a Deadhead sticker on a Cadillac.", a: "What is 'The Boys of Summer'?" },
-    { q: "Springsteen's 'The Ghost of Tom Joad' takes its title character from this John Steinbeck novel about Dust Bowl migrants.", a: "What is The Grapes of Wrath?" },
+    { q: "Springsteen's 'The Ghost of Tom Joad' takes its title character from this John Steinbeck novel about Dust Bowl migrants.", a: "What is The Grapes of Wrath?" }
   ],
-  // A Galaxy Far, Far Away
   [
     { q: "This bounty hunter's ship, originally called Slave I, was later renamed in canon to this more family-friendly title.", a: "What is Firespray (or Boba Fett's Starship)?" },
     { q: "Order 66 was enabled by these organic chips implanted in the brains of all clone troopers.", a: "What are inhibitor chips?" },
     { q: "In the Expanded Universe / Legends, this Grand Admiral with blue skin and red eyes was the Empire's greatest tactician.", a: "Who is Grand Admiral Thrawn?" },
     { q: "This ancient Sith philosophy, codified by Darth Bane, limits the Sith to only a master and an apprentice at any time.", a: "What is the Rule of Two?" },
-    { q: "This kyber crystal-powered superweapon, built into a planet in The Force Awakens, destroyed the entire Hosnian system in a single blast.", a: "What is Starkiller Base?" },
-  ],
+    { q: "This kyber crystal-powered superweapon, built into a planet in The Force Awakens, destroyed the entire Hosnian system in a single blast.", a: "What is Starkiller Base?" }
+  ]
 ];
+const TEAM_COLORS = ["#6366f1","#f59e0b","#10b981","#ef4444"];
 
-const TEAM_COLORS = ["#6366f1", "#f59e0b", "#10b981", "#ef4444"];
+let state = {
+  screen: "setup",
+  teams: [{ name: "Team 1", score: 0 },{ name: "Team 2", score: 0 }],
+  used: Array.from({ length: 5 }, () => Array(5).fill(false)),
+  activeClue: null,
+  showAnswer: false,
+  winner: null
+};
 
-export default function Jeopardy() {
-  const [screen, setScreen] = useState("setup");
-  const [teams, setTeams] = useState([
-    { name: "Team 1", score: 0 },
-    { name: "Team 2", score: 0 },
-  ]);
-  const [used, setUsed] = useState(Array.from({ length: 5 }, () => Array(5).fill(false)));
-  const [activeClue, setActiveClue] = useState(null);
-  const [showAnswer, setShowAnswer] = useState(false);
-  const [winner, setWinner] = useState(null);
-
-  const allUsed = used.every(row => row.every(Boolean));
-
-  const selectClue = (cat, pt) => {
-    if (used[cat][pt]) return;
-    setActiveClue({ cat, pt });
-    setShowAnswer(false);
-  };
-
-  const awardPoints = (teamIdx) => {
-    const pts = POINTS[activeClue.pt];
-    setTeams(t => t.map((team, i) => i === teamIdx ? { ...team, score: team.score + pts } : team));
-    const newUsed = used.map(r => [...r]);
-    newUsed[activeClue.cat][activeClue.pt] = true;
-    setUsed(newUsed);
-    setActiveClue(null);
-  };
-
-  const noOne = () => {
-    const newUsed = used.map(r => [...r]);
-    newUsed[activeClue.cat][activeClue.pt] = true;
-    setUsed(newUsed);
-    setActiveClue(null);
-  };
-
-  const resetGame = () => {
-    setUsed(Array.from({ length: 5 }, () => Array(5).fill(false)));
-    setTeams(t => t.map(team => ({ ...team, score: 0 })));
-    setActiveClue(null);
-    setShowAnswer(false);
-    setWinner(null);
-    setScreen("board");
-  };
-
-  if (screen === "setup") {
-    return (
-      <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Segoe UI', system-ui, sans-serif", padding: 20 }}>
-        <div style={{ background: "rgba(255,255,255,0.07)", backdropFilter: "blur(20px)", borderRadius: 24, padding: "48px 40px", maxWidth: 500, width: "100%", border: "1px solid rgba(255,255,255,0.1)" }}>
-          <div style={{ textAlign: "center", marginBottom: 32 }}>
-            <div style={{ fontSize: 48, marginBottom: 8 }}>🎂</div>
-            <h1 style={{ color: "#ffd700", fontSize: 28, margin: 0, fontWeight: 800, letterSpacing: 1 }}>HAPPY BIRTHDAY BEN!</h1>
-            <p style={{ color: "rgba(255,255,255,0.6)", margin: "8px 0 0", fontSize: 14 }}>Ben's Birthday Jeopardy</p>
-          </div>
-          <div style={{ marginBottom: 24 }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-              <label style={{ color: "#fff", fontWeight: 600, fontSize: 15 }}>Teams</label>
-              {teams.length < 4 && (
-                <button onClick={() => setTeams(t => [...t, { name: `Team ${t.length + 1}`, score: 0 }])} style={{ background: "rgba(255,255,255,0.1)", color: "#a5b4fc", border: "1px solid rgba(165,180,252,0.3)", borderRadius: 8, padding: "6px 14px", cursor: "pointer", fontSize: 13, fontWeight: 600 }}>+ Add Team</button>
-              )}
-            </div>
-            {teams.map((team, i) => (
-              <div key={i} style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 10 }}>
-                <div style={{ width: 14, height: 14, borderRadius: "50%", background: TEAM_COLORS[i], flexShrink: 0 }} />
-                <input
-                  value={team.name}
-                  onChange={e => setTeams(t => t.map((tm, j) => j === i ? { ...tm, name: e.target.value } : tm))}
-                  style={{ flex: 1, background: "rgba(255,255,255,0.08)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, padding: "10px 14px", color: "#fff", fontSize: 15, outline: "none" }}
-                  placeholder={`Team ${i + 1} name`}
-                />
-                {teams.length > 2 && (
-                  <button onClick={() => setTeams(t => t.filter((_, j) => j !== i))} style={{ background: "rgba(239,68,68,0.15)", color: "#f87171", border: "none", borderRadius: 8, padding: "8px 10px", cursor: "pointer", fontSize: 13, fontWeight: 700 }}>✕</button>
-                )}
-              </div>
-            ))}
-          </div>
-          <button onClick={() => setScreen("board")} style={{ width: "100%", padding: "14px 0", background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "#fff", border: "none", borderRadius: 12, fontSize: 17, fontWeight: 700, cursor: "pointer", letterSpacing: 0.5 }}>Start Game!</button>
-        </div>
-      </div>
-    );
+function render() {
+  const app = document.getElementById("app");
+  if (state.screen === "setup") {
+    app.innerHTML = renderSetup();
+    bindSetup();
+  } else if (state.winner) {
+    app.innerHTML = renderWinner();
+    bindWinner();
+  } else {
+    app.innerHTML = renderBoard();
+    bindBoard();
+    checkAllUsed();
   }
-
-  if (allUsed && !activeClue && !winner) {
-    const maxScore = Math.max(...teams.map(t => t.score));
-    const winners = teams.filter(t => t.score === maxScore);
-    setTimeout(() => setWinner(winners), 0);
-  }
-
-  if (winner) {
-    return (
-      <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e)", display: "flex", alignItems: "center", justifyContent: "center", fontFamily: "'Segoe UI', system-ui, sans-serif", padding: 20 }}>
-        <div style={{ textAlign: "center", background: "rgba(255,255,255,0.07)", backdropFilter: "blur(20px)", borderRadius: 24, padding: "48px 40px", maxWidth: 500, width: "100%", border: "1px solid rgba(255,255,255,0.1)" }}>
-          <div style={{ fontSize: 64, marginBottom: 16 }}>🏆</div>
-          <h1 style={{ color: "#ffd700", fontSize: 32, margin: "0 0 8px", fontWeight: 800 }}>
-            {winner.length > 1 ? "It's a Tie!" : `${winner[0].name} Wins!`}
-          </h1>
-          <p style={{ color: "rgba(255,255,255,0.6)", fontSize: 18, margin: "0 0 24px" }}>with ${winner[0].score.toLocaleString()} points</p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 32, flexWrap: "wrap" }}>
-            {[...teams].sort((a, b) => b.score - a.score).map((t, i) => (
-              <div key={i} style={{ background: "rgba(255,255,255,0.06)", borderRadius: 12, padding: "12px 20px", minWidth: 100 }}>
-                <div style={{ color: "rgba(255,255,255,0.5)", fontSize: 12, fontWeight: 600 }}>#{i + 1}</div>
-                <div style={{ color: "#fff", fontWeight: 700, fontSize: 15 }}>{t.name}</div>
-                <div style={{ color: "#ffd700", fontWeight: 800, fontSize: 18 }}>${t.score.toLocaleString()}</div>
-              </div>
-            ))}
-          </div>
-          <button onClick={resetGame} style={{ padding: "12px 32px", background: "linear-gradient(135deg, #6366f1, #8b5cf6)", color: "#fff", border: "none", borderRadius: 12, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>Play Again</button>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #0f0c29, #1a1a4e, #24243e)", fontFamily: "'Segoe UI', system-ui, sans-serif", padding: "16px 12px" }}>
-      <div style={{ textAlign: "center", marginBottom: 16 }}>
-        <h1 style={{ color: "#ffd700", fontSize: 22, margin: 0, fontWeight: 800, letterSpacing: 2 }}>🎂 BEN'S BIRTHDAY JEOPARDY 🎂</h1>
-      </div>
-
-      <div style={{ display: "flex", justifyContent: "center", gap: 12, marginBottom: 16, flexWrap: "wrap" }}>
-        {teams.map((team, i) => (
-          <div key={i} style={{ background: "rgba(255,255,255,0.07)", borderRadius: 12, padding: "8px 20px", textAlign: "center", minWidth: 100, borderBottom: `3px solid ${TEAM_COLORS[i]}` }}>
-            <div style={{ color: "rgba(255,255,255,0.7)", fontSize: 12, fontWeight: 600 }}>{team.name}</div>
-            <div style={{ color: "#ffd700", fontSize: 22, fontWeight: 800 }}>${team.score.toLocaleString()}</div>
-          </div>
-        ))}
-      </div>
-
-      {activeClue && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.85)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 999, padding: 20 }}>
-          <div style={{ background: "linear-gradient(135deg, #0a0a3e, #1a1a5e)", borderRadius: 24, padding: "40px 36px", maxWidth: 600, width: "100%", textAlign: "center", border: "2px solid rgba(255,215,0,0.3)", position: "relative" }}>
-            <div style={{ position: "absolute", top: 16, right: 20 }}>
-              <button onClick={noOne} style={{ background: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)", border: "none", borderRadius: 8, padding: "6px 12px", cursor: "pointer", fontSize: 12 }}>✕ Close</button>
-            </div>
-            <div style={{ color: "rgba(255,255,255,0.4)", fontSize: 13, fontWeight: 600, marginBottom: 4 }}>{CATEGORIES[activeClue.cat].replace("\n", " ")} — ${POINTS[activeClue.pt]}</div>
-            <p style={{ color: "#fff", fontSize: 22, fontWeight: 600, lineHeight: 1.5, margin: "20px 0 28px" }}>
-              {CLUES[activeClue.cat][activeClue.pt].q}
-            </p>
-
-            {!showAnswer ? (
-              <button onClick={() => setShowAnswer(true)} style={{ padding: "12px 36px", background: "linear-gradient(135deg, #f59e0b, #f97316)", color: "#fff", border: "none", borderRadius: 12, fontSize: 16, fontWeight: 700, cursor: "pointer" }}>Reveal Answer</button>
-            ) : (
-              <div>
-                <div style={{ background: "rgba(255,215,0,0.1)", borderRadius: 16, padding: "16px 24px", marginBottom: 24, border: "1px solid rgba(255,215,0,0.2)" }}>
-                  <p style={{ color: "#ffd700", fontSize: 20, fontWeight: 700, margin: 0 }}>
-                    {CLUES[activeClue.cat][activeClue.pt].a}
-                  </p>
-                </div>
-                <p style={{ color: "rgba(255,255,255,0.5)", fontSize: 13, marginBottom: 12 }}>Who got it right?</p>
-                <div style={{ display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>
-                  {teams.map((team, i) => (
-                    <button key={i} onClick={() => awardPoints(i)} style={{ padding: "10px 24px", background: TEAM_COLORS[i], color: "#fff", border: "none", borderRadius: 10, fontSize: 14, fontWeight: 700, cursor: "pointer", opacity: 0.9 }}>{team.name}</button>
-                  ))}
-                  <button onClick={noOne} style={{ padding: "10px 24px", background: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.6)", border: "1px solid rgba(255,255,255,0.15)", borderRadius: 10, fontSize: 14, fontWeight: 600, cursor: "pointer" }}>No One</button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(5, 1fr)", gap: 6, maxWidth: 900, margin: "0 auto" }}>
-        {CATEGORIES.map((cat, i) => (
-          <div key={`cat-${i}`} style={{ background: "rgba(99,102,241,0.25)", borderRadius: 10, padding: "12px 6px", textAlign: "center", minHeight: 64, display: "flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(99,102,241,0.3)" }}>
-            <span style={{ color: "#fff", fontSize: 11, fontWeight: 700, lineHeight: 1.3, whiteSpace: "pre-line" }}>{cat}</span>
-          </div>
-        ))}
-        {POINTS.map((pts, ptIdx) =>
-          CATEGORIES.map((_, catIdx) => (
-            <button
-              key={`${catIdx}-${ptIdx}`}
-              onClick={() => selectClue(catIdx, ptIdx)}
-              disabled={used[catIdx][ptIdx]}
-              style={{
-                background: used[catIdx][ptIdx] ? "rgba(255,255,255,0.03)" : "linear-gradient(135deg, #1e1b4b, #312e81)",
-                borderRadius: 10,
-                padding: "16px 6px",
-                textAlign: "center",
-                border: used[catIdx][ptIdx] ? "1px solid rgba(255,255,255,0.05)" : "1px solid rgba(99,102,241,0.3)",
-                cursor: used[catIdx][ptIdx] ? "default" : "pointer",
-                transition: "all 0.15s",
-                minHeight: 48,
-              }}
-            >
-              {!used[catIdx][ptIdx] && (
-                <span style={{ color: "#ffd700", fontSize: 20, fontWeight: 800 }}>${pts}</span>
-              )}
-            </button>
-          ))
-        )}
-      </div>
-    </div>
-  );
 }
+
+function renderSetup() {
+  let teamRows = state.teams.map((t, i) => `
+    <div class="team-row">
+      <div class="team-dot" style="background:${TEAM_COLORS[i]}"></div>
+      <input class="team-input" data-idx="${i}" value="${esc(t.name)}" placeholder="Team ${i+1} name">
+      ${state.teams.length > 2 ? `<button class="btn-remove" data-idx="${i}">✕</button>` : ''}
+    </div>`).join('');
+  return `<div class="screen"><div class="card card-center">
+    <div class="emoji-big">🎂</div>
+    <div class="title-gold">HAPPY BIRTHDAY BEN!</div>
+    <div class="subtitle">Ben's Birthday Jeopardy</div>
+    <div class="teams-header">
+      <span class="teams-label">Teams</span>
+      ${state.teams.length < 4 ? '<button class="btn-add" id="addTeam">+ Add Team</button>' : ''}
+    </div>
+    ${teamRows}
+    <button class="btn-start" id="startGame">Start Game!</button>
+  </div></div>`;
+}
+
+function bindSetup() {
+  const add = document.getElementById("addTeam");
+  if (add) add.onclick = () => { state.teams.push({ name: `Team ${state.teams.length+1}`, score: 0 }); render(); };
+  document.querySelectorAll(".team-input").forEach(el => {
+    el.oninput = e => { state.teams[+e.target.dataset.idx].name = e.target.value; };
+  });
+  document.querySelectorAll(".btn-remove").forEach(el => {
+    el.onclick = e => { state.teams.splice(+e.target.dataset.idx, 1); render(); };
+  });
+  document.getElementById("startGame").onclick = () => { state.screen = "board"; render(); };
+}
+
+function renderBoard() {
+  let scores = state.teams.map((t, i) => `
+    <div class="score-card" style="border-bottom:3px solid ${TEAM_COLORS[i]}">
+      <div class="score-name">${esc(t.name)}</div>
+      <div class="score-val">$${t.score.toLocaleString()}</div>
+    </div>`).join('');
+  let cats = CATEGORIES.map(c => `<div class="cat-header"><span>${esc(c)}</span></div>`).join('');
+  let cells = '';
+  for (let pt = 0; pt < 5; pt++) {
+    for (let cat = 0; cat < 5; cat++) {
+      if (state.used[cat][pt]) {
+        cells += `<div class="cell used"></div>`;
+      } else {
+        cells += `<div class="cell" data-cat="${cat}" data-pt="${pt}"><span>$${POINTS[pt]}</span></div>`;
+      }
+    }
+  }
+  let overlay = '';
+  if (state.activeClue) {
+    const c = state.activeClue;
+    const clue = CLUES[c.cat][c.pt];
+    let answerArea;
+    if (!state.showAnswer) {
+      answerArea = `<button class="btn-reveal" id="revealBtn">Reveal Answer</button>`;
+    } else {
+      let teamBtns = state.teams.map((t, i) => `<button class="btn-team" style="background:${TEAM_COLORS[i]}" data-team="${i}">${esc(t.name)}</button>`).join('');
+      answerArea = `<div class="answer-box"><div class="answer-text">${esc(clue.a)}</div></div>
+        <div class="award-label">Who got it right?</div>
+        <div class="award-btns">${teamBtns}<button class="btn-noone" id="noOneBtn">No One</button></div>`;
+    }
+    overlay = `<div class="overlay"><div class="clue-card">
+      <button class="clue-close" id="closeClue">✕ Close</button>
+      <div class="clue-cat">${esc(CATEGORIES[c.cat].replace("\n"," "))} — $${POINTS[c.pt]}</div>
+      <div class="clue-q">${esc(clue.q)}</div>
+      ${answerArea}
+    </div></div>`;
+  }
+  return `<div class="board-wrap">
+    <div class="board-title">🎂 BEN'S BIRTHDAY JEOPARDY 🎂</div>
+    <div class="scoreboard">${scores}</div>
+    ${overlay}
+    <div class="grid">${cats}${cells}</div>
+  </div>`;
+}
+
+function bindBoard() {
+  document.querySelectorAll(".cell:not(.used)").forEach(el => {
+    el.onclick = () => {
+      state.activeClue = { cat: +el.dataset.cat, pt: +el.dataset.pt };
+      state.showAnswer = false;
+      render();
+    };
+  });
+  const reveal = document.getElementById("revealBtn");
+  if (reveal) reveal.onclick = () => { state.showAnswer = true; render(); };
+  const close = document.getElementById("closeClue");
+  if (close) close.onclick = () => { markUsed(); };
+  const noOne = document.getElementById("noOneBtn");
+  if (noOne) noOne.onclick = () => { markUsed(); };
+  document.querySelectorAll(".btn-team").forEach(el => {
+    el.onclick = () => {
+      const i = +el.dataset.team;
+      state.teams[i].score += POINTS[state.activeClue.pt];
+      markUsed();
+    };
+  });
+}
+
+function markUsed() {
+  state.used[state.activeClue.cat][state.activeClue.pt] = true;
+  state.activeClue = null;
+  state.showAnswer = false;
+  render();
+}
+
+function checkAllUsed() {
+  if (state.used.every(r => r.every(Boolean)) && !state.activeClue) {
+    const max = Math.max(...state.teams.map(t => t.score));
+    state.winner = state.teams.filter(t => t.score === max);
+    render();
+  }
+}
+
+function renderWinner() {
+  let sorted = [...state.teams].sort((a, b) => b.score - a.score);
+  let ranks = sorted.map((t, i) => `
+    <div class="rank-card">
+      <div class="rank-num">#${i+1}</div>
+      <div class="rank-name">${esc(t.name)}</div>
+      <div class="rank-score">$${t.score.toLocaleString()}</div>
+    </div>`).join('');
+  return `<div class="screen"><div class="card card-center">
+    <div class="emoji-huge">🏆</div>
+    <div class="winner-title">${state.winner.length > 1 ? "It's a Tie!" : `${esc(state.winner[0].name)} Wins!`}</div>
+    <div class="winner-score">with $${state.winner[0].score.toLocaleString()} points</div>
+    <div class="rankings">${ranks}</div>
+    <button class="btn-play-again" id="playAgain">Play Again</button>
+  </div></div>`;
+}
+
+function bindWinner() {
+  document.getElementById("playAgain").onclick = () => {
+    state.used = Array.from({ length: 5 }, () => Array(5).fill(false));
+    state.teams.forEach(t => t.score = 0);
+    state.activeClue = null;
+    state.showAnswer = false;
+    state.winner = null;
+    state.screen = "board";
+    render();
+  };
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+render();
+</script>
+</body>
+</html>
